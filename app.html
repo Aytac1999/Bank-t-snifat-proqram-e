@@ -1,39 +1,6 @@
-<!DOCTYPE html>
-<html lang="az"><head><meta charset="utf-8"><title>Bank çıxarışı təsnifatı</title>
-<style>
-body{font:14px/1.45 Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f9;color:#1d2733}
-header{background:#1F4E78;color:#fff;padding:14px 24px}header h1{margin:0;font-size:20px}
-main{max-width:1250px;margin:18px auto;padding:0 16px}
-.card{background:#fff;border-radius:8px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-h2{margin:0 0 10px;font-size:16px}
-button{background:#1F4E78;color:#fff;border:0;border-radius:6px;padding:8px 16px;font-size:14px;cursor:pointer}
-button:disabled{opacity:.5}button.sec{background:#e3e9f0;color:#1d2733}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #e3e8ee;padding:5px 8px;text-align:left;vertical-align:top}
-th{background:#eef2f7;position:sticky;top:0}td.n,th.n{text-align:right;white-space:nowrap}
-.scroll{max-height:460px;overflow:auto}
-#drop{border:2px dashed #8aa4bf;border-radius:8px;padding:26px;text-align:center;color:#46627f;cursor:pointer}
-#drop.over{background:#e8f1fb}
-.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;background:#e3e9f0}
-.low{background:#fff3cd}.err{color:#b00020}.ok{color:#1b7f3b}.muted{color:#6b7a89}
-.tabs button{margin-right:6px;margin-bottom:8px}.tabs button.on{background:#0b2e4f}
-.big{font-size:22px;font-weight:600}.grid{display:flex;gap:14px;flex-wrap:wrap}.grid>div{flex:1;min-width:200px;background:#eef2f7;border-radius:8px;padding:10px 14px}
-input[type=text],select{padding:4px 6px}
-</style></head><body>
-<header><h1>Bank çıxarışı təsnifatı</h1><div style="opacity:.85">Bir neçə bankın çıxarışını eyni anda yükləyin – proqram özü təsnif edir, hesabları bir-biri ilə tutuşdurur.</div></header>
-<main>
-<div class="card"><h2>1. Çıxarışları seçin</h2>
-<div id="drop">Excel (.xlsx) və ya CSV faylları bura atın və ya klikləyin<br><span class="muted">Eyni şirkətin bütün hesabları (cari, biznes kart, EUR, USD, başqa bank) – bir yerdə</span></div>
-<input id="files" type="file" multiple accept=".xlsx,.csv" style="display:none">
-<div id="fl" style="margin-top:12px"></div>
-<div style="margin-top:10px">AQTA çıxarışı (ixtiyari): <input id="aqta" type="file" accept=".xlsx"> <span id="aqtaMsg" class="muted"></span></div>
-<div style="margin-top:10px">AMB avro cədvəli (ixtiyari, "Tarix | 1 Avro" formatında): <input id="eurTable" type="file" accept=".xlsx"> <span id="eurMsg" class="muted">yüklənməsə, məzənnə cbar.az-dan çəkilməyə çalışılır</span></div>
-<div style="margin-top:10px">Dövr: <input id="from" type="text" size="10" placeholder="2026-01-01"> – <input id="to" type="text" size="10" placeholder="2026-11-30"> <span class="muted">(boş = bütün çıxarış)</span></div>
-<div style="margin-top:12px"><button id="go" disabled>Təsnifləşdir</button> <span id="st" class="muted"></span></div></div>
-<div id="res" style="display:none">
-<div class="card"><h2>2. Nəticə</h2><div class="grid" id="cards"></div></div>
-<div class="card"><div class="tabs" id="tabs"></div><div id="view"></div>
-<div style="margin-top:12px"><button id="dl">Excel-ə yüklə</button></div></div>
-</div>
-</main>
-<script src="jszip.min.js"></script><script src="xlsxio.js"></script><script src="core.js"></script><script src="app.js"></script>
-</body></html>
+<!doctype html>
+<html lang="az"><head><meta charset="utf-8"><title>Bank təsnifatı</title>
+<style>html,body{margin:0;height:100%;font-family:Arial,sans-serif}#bar{padding:4px 10px;background:#f1f5f9;font-size:12px;color:#334155;display:flex;gap:12px;align-items:center}#bar a{color:#2563eb;cursor:pointer;text-decoration:underline}#f{border:0;width:100%;height:calc(100% - 28px)}</style></head>
+<body><div id="bar"><span id="st">Yeni versiya yoxlanılır…</span><a id="loc">Yerli versiyanı aç</a></div>
+<iframe id="f" src="sandbox.html"></iframe>
+<script src="loader.js"></script></body></html>

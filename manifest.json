@@ -1,10 +1,27 @@
 {
   "manifest_version": 3,
   "name": "Bank çıxarışı təsnifatı",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Bank çıxarışlarını təsnifləşdirir, bank komissiyalarını aylar üzrə hesablayır, AQTA ödənişlərini ayırır.",
-  "action": { "default_title": "Bank təsnifatı" },
-  "background": { "service_worker": "background.js" },
-  "permissions": ["storage"],
-  "host_permissions": ["https://www.cbar.az/*"]
+  "action": {
+    "default_title": "Bank təsnifatı"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.cbar.az/*",
+    "https://raw.githubusercontent.com/*"
+  ],
+  "sandbox": {
+    "pages": [
+      "sandbox.html"
+    ]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts allow-downloads allow-modals allow-forms; script-src 'self' 'unsafe-inline' 'unsafe-eval'; object-src 'self'"
+  }
 }
