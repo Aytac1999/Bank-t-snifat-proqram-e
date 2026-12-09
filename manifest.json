@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bank çıxarışı təsnifatı",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Bank çıxarışlarını təsnifləşdirir, bank komissiyalarını aylar üzrə hesablayır, AQTA ödənişlərini ayırır.",
   "action": {
     "default_title": "Bank təsnifatı"

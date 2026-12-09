@@ -26,12 +26,12 @@
   const HDR = {
     date: ['tarix', 'date'], debit: ['mexaric', 'debet', 'debit', 'cixis'], credit: ['medaxil', 'kredit', 'credit', 'daxilolma', 'giris'],
     bal: ['qaliq', 'balance'], purpose: ['teyinat', 'description', 'details', 'aciqlama', 'melumat', 'narrative', 'purpose', 'odenisin', 'tesvir'],
-    cp: ['qarsi teref', 'alici', 'gonderen', 'benificiar', 'counterparty', 'muxbir', 'odeyen', 'eks hesab'], amount: ['mebleg', 'amount'], cur: ['valyuta', 'currency']
+    cp: ['qarsi teref', 'alici', 'gonderen', 'benificiar', 'counterparty', 'muxbir', 'odeyen', 'eks hesab'], amount: ['mebleg', 'amount'], cur: ['valyuta', 'currency'], aznv: ['azn deyeri', 'azn ekvivalent', 'azn equivalent']
   };
   function findTable(rows) {
     for (let i = 0; i < Math.min(rows.length, 60); i++) {
       const cells = (rows[i] || []).map(norm); const cols = {};
-      for (const role of ['date', 'debit', 'credit', 'bal', 'purpose', 'cp', 'amount', 'cur']) {
+      for (const role of ['date', 'debit', 'credit', 'bal', 'purpose', 'cp', 'amount', 'cur', 'aznv']) {
         const j = cells.findIndex((c, k) => c && Object.values(cols).indexOf(k) < 0 && HDR[role].some(h => c.includes(h)) && !(role === 'date' && /qiymet|vaxt/.test(c)));
         if (j >= 0) cols[role] = j;
       }
@@ -52,7 +52,8 @@
       else { const a = pnum(r[c.amount]); if (a < 0) debit = -a; else credit = a; }
       if (!debit && !credit) continue;
       let rcur = meta.cur; if (c.cur !== undefined) { const v = String(r[c.cur] || '').trim().toUpperCase(); if (/^(AZN|EUR|USD)$/.test(v)) rcur = v; }
-      out.push({ file: meta.file, acc: meta.acc, cur: rcur, kind: meta.kind, line: i + 1, date: d, ym: d.slice(0, 7),
+      const aznv = c.aznv !== undefined ? Math.abs(pnum(r[c.aznv]) || 0) : 0;
+      out.push({ file: meta.file, acc: meta.acc, cur: rcur, acur: meta.cur, aznv, kind: meta.kind, line: i + 1, date: d, ym: d.slice(0, 7),
         cp: c.cp !== undefined ? String(r[c.cp] || '') : '', purpose: c.purpose !== undefined ? String(r[c.purpose] || '') : '',
         debit, credit, bal: c.bal !== undefined ? pnum(r[c.bal]) : null, cat: '', sub: '', comm: false, conf: '', note: '' });
     }
@@ -92,7 +93,7 @@
     if (D && (commWord || (/xid+m*et haqq/.test(t) && D < 50 && !/aqta|gomruk|icare|sigorta|laborator/.test(t)))) return set(r, T.COMM, commSub(t), true, 'Yüksək');
     if (D && D <= 10 && /^az\d{2}[a-z]{4}\d+ hesablararasi transfer/.test(t)) return set(r, T.COMM, 'Köçürmə komissiyası', true, 'Orta', 'Hesablararası transfer mətni, kiçik məbləğ');
     if (/oz hesab|ozumun hesab|hesablar arasi|hesablararasi|own account|internal transfer|cari hesabdan.*kart|kartdan cari|biznes kart.*(kocurme|medaxil)|karta kocurme/.test(t)) return set(r, T.OWN, '', false, 'Orta');
-    if (/konvertasiya|valyuta alis|valyuta satis|currency (exchange|purchase)|\bfx\b/.test(t)) return set(r, T.CONV, '', false, 'Yüksək');
+    if (/konvertasiya|konvetasiya|valyuta alis|valyuta satis|currency (exchange|purchase)|\bfx\b/.test(t)) return set(r, T.CONV, '', false, 'Yüksək');
     if (/aqta|qida tehlukesizliyi|laboratoriya sinaq/.test(t)) return set(r, T.AQTA, '', false, 'Yüksək');
     if (D && /nagd (cixaris|pul)|nagdlasdirma|cek ile|\bcek\b/.test(t)) return set(r, 'Nağdlaşdırma', '', false, 'Orta');
     if (/gomruk|rusum|\bygb\b|customs|\bgb\b/.test(t)) return set(r, T.CUST, '', false, 'Orta');
@@ -207,10 +208,21 @@
     return { matched: res, unpaid: inv.filter(x => !x.used) };
   }
 
+  // Valyuta hesabından çıxan məbləğ ilə eyni gün AZN hesabına daxil olan "AZN dəyəri" üst-üstə düşürsə: öz konvertasiyasıdır
+  function fxPairs(rows) {
+    const cr = rows.filter(r => r.credit > 0 && r.acur === 'AZN');
+    for (const r of rows) {
+      if (!(r.acur && r.acur !== 'AZN' && r.aznv > 0 && r.debit > 0) || r.comm || r.cat === T.OWN || r.cat === T.CONV) continue;
+      const m = cr.find(c => c.file !== r.file && !c.fxUsed && Math.abs(dayNum(c.date) - dayNum(r.date)) <= 1 && Math.abs(c.credit - r.aznv) < 0.011);
+      if (m) { m.fxUsed = true; set(r, T.CONV, 'Valyuta satışı (öz hesabına)', false, 'Yüksək', 'Dollar/avro satılıb, manat öz hesabına daxil olub'); if (m.cat !== T.OWN) set(m, T.OWN, '', false, 'Yüksək', 'Valyuta satışından daxilolma'); }
+    }
+  }
+
   function runAll(rows, opts) {
     const byFile = {}; rows.forEach(r => (byFile[r.file] = byFile[r.file] || []).push(r));
     for (const f in byFile) { byFile[f].forEach(classifyOne); pairDupDesc(byFile[f]); cashDay(byFile[f]); }
     const links = crossAccount(rows, opts);
+    fxPairs(rows);
     return { links, hidden: hiddenCommission(rows) };
   }
 
@@ -219,6 +231,7 @@
     for (const r of rows) {
       const amt = r.debit; const azn = r.cur === 'AZN' ? amt : r2(amt * rate(r.cur, r.date)); r.azn = azn;
       if (r.comm) { const m = months[r.ym] = months[r.ym] || {}; m[r.sub] = r2((m[r.sub] || 0) + azn); types.add(r.sub); total += azn; }
+      else if (r.acur && r.acur !== 'AZN' && r.aznv > 0 && r.debit > 0 && (r.cat === T.OWN || r.cat === T.CONV)) { const d = r2(r.debit * rate(r.acur, r.date) - r.aznv); if (d > 0.004) { r.fxd = d; fx[r.ym] = r2((fx[r.ym] || 0) + d); } }
       else if (r.cat === T.FX) fx[r.ym] = r2((fx[r.ym] || 0) + azn);
       else if (r.cat === T.CASHTAX) cashtax[r.ym] = r2((cashtax[r.ym] || 0) + azn);
     }
